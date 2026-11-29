@@ -16,6 +16,18 @@ jobs:
           sed -i 's/net8.0/net10.0/' proj/SakuraTree/src/SakuraTree.csproj
       - name: Get Survivalcraft API source
         run: git clone --depth 1 -b SCAPI1.9 https://gitee.com/SC-SPM/SurvivalcraftApi.git api
+      - name: Add local nuget sources
+        run: |
+          echo "--- who references NAudio.Flac"
+          grep -rn "NAudio.Flac" api --include=*.csproj --include=*.props --include=*.config --include=*.targets || true
+          echo "--- files named flac"
+          find api -iname '*flac*' | head -20
+          echo "--- nupkg files"
+          find api -name '*.nupkg' | head -20
+          for d in $(find api -name '*.nupkg' -printf '%h\n' | sort -u); do
+            echo "add source: $d"
+            dotnet nuget add source "$PWD/$d" --name "local-$(echo $d | tr '/' '_')" || true
+          done
       - name: Build dll
         run: |
           SURV=$(find api -name Survivalcraft.csproj | head -1)
