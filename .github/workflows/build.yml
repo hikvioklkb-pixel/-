@@ -44,8 +44,8 @@ jobs:
           dotnet build proj/SakuraTree/src/SakuraTree.csproj -c Release -p:ApiBin=$PWD/$BIN -o out
       - name: Pack netmod
         run: |
-          mkdir pack
-          cp -r proj/SakuraTree/Assets proj/SakuraTree/modinfo.json pack/
+          cp -r proj/SakuraTree pack
+          rm -rf pack/src pack/README.txt
           cp out/SakuraTree.dll pack/
           cd pack && zip -r ../SakuraTree.netmod .
       - uses: actions/upload-artifact@v4
