@@ -1,0 +1,33 @@
+name: build-netmod
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Unpack project
+        run: unzip -o SakuraTree-project.zip -d proj
+      - name: Get Survivalcraft API source
+        run: git clone --depth 1 -b SCAPI1.9 https://gitee.com/SC-SPM/SurvivalcraftApi.git api
+      - name: Build dll
+        run: |
+          SURV=$(find api -name Survivalcraft.csproj | head -1)
+          ENG=$(find api -name Engine.csproj | head -1)
+          echo "Survivalcraft: $SURV"
+          echo "Engine: $ENG"
+          dotnet build proj/SakuraTree/src/SakuraTree.csproj -c Release -p:SurvivalcraftProj=$PWD/$SURV -p:EngineProj=$PWD/$ENG -o out
+      - name: Pack netmod
+        run: |
+          mkdir pack
+          cp -r proj/SakuraTree/Assets proj/SakuraTree/modinfo.json pack/
+          cp out/SakuraTree.dll pack/
+          cd pack && zip -r ../SakuraTree.netmod .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SakuraTree-netmod
+          path: SakuraTree.netmod
