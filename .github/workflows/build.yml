@@ -11,30 +11,37 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Unpack project
-        run: |
-          unzip -o SakuraTree-project.zip -d proj
-          sed -i 's/net8.0/net10.0/' proj/SakuraTree/src/SakuraTree.csproj
+        run: unzip -o SakuraTree-project.zip -d proj
       - name: Get Survivalcraft API source
         run: git clone --depth 1 -b SCAPI1.9 https://gitee.com/SC-SPM/SurvivalcraftApi.git api
-      - name: Add local nuget sources
-        run: |
-          echo "--- who references NAudio.Flac"
-          grep -rn "NAudio.Flac" api --include=*.csproj --include=*.props --include=*.config --include=*.targets || true
-          echo "--- files named flac"
-          find api -iname '*flac*' | head -20
-          echo "--- nupkg files"
-          find api -name '*.nupkg' | head -20
-          for d in $(find api -name '*.nupkg' -printf '%h\n' | sort -u); do
-            echo "add source: $d"
-            dotnet nuget add source "$PWD/$d" --name "local-$(echo $d | tr '/' '_')" || true
-          done
-      - name: Build dll
+      - name: Build API
         run: |
           SURV=$(find api -name Survivalcraft.csproj | head -1)
-          ENG=$(find api -name Engine.csproj | head -1)
           echo "Survivalcraft: $SURV"
-          echo "Engine: $ENG"
-          dotnet build proj/SakuraTree/src/SakuraTree.csproj -c Release -p:SurvivalcraftProj=$PWD/$SURV -p:EngineProj=$PWD/$ENG -o out
+          dotnet build "$SURV" -c Release -nowarn:NU1902,NU1903
+          echo "--- built dlls"
+          find api -path '*bin/Release*' -name '*.dll' | head -60
+      - name: Build mod dll
+        run: |
+          BIN=$(dirname "$(find api -path '*bin/Release*' -name Survivalcraft.dll | head -1)")
+          echo "API bin: $BIN"
+          cat > proj/SakuraTree/src/SakuraTree.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net10.0</TargetFramework>
+              <AssemblyName>SakuraTree</AssemblyName>
+              <RootNamespace>SakuraTree</RootNamespace>
+              <LangVersion>latest</LangVersion>
+              <ImplicitUsings>disable</ImplicitUsings>
+              <Nullable>disable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <ApiDll Include="$(ApiBin)/*.dll" />
+              <Reference Include="@(ApiDll)"><Private>false</Private></Reference>
+            </ItemGroup>
+          </Project>
+          EOF
+          dotnet build proj/SakuraTree/src/SakuraTree.csproj -c Release -p:ApiBin=$PWD/$BIN -o out
       - name: Pack netmod
         run: |
           mkdir pack
