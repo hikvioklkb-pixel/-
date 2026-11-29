@@ -9,9 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Unpack project
-        run: unzip -o SakuraTree-project.zip -d proj
+        run: |
+          unzip -o SakuraTree-project.zip -d proj
+          sed -i 's/net8.0/net10.0/' proj/SakuraTree/src/SakuraTree.csproj
       - name: Get Survivalcraft API source
         run: git clone --depth 1 -b SCAPI1.9 https://gitee.com/SC-SPM/SurvivalcraftApi.git api
       - name: Build dll
