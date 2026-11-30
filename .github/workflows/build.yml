@@ -42,6 +42,21 @@ jobs:
           </Project>
           EOF
           dotnet build proj/SakuraTree/src/SakuraTree.csproj -c Release -p:ApiBin=$PWD/$BIN -o out
+      - name: Check vanilla planks class name
+        run: |
+          CANDIDATES=$(grep -rhoE "class [A-Za-z0-9_]*Planks[A-Za-z0-9_]*Block" api --include=*.cs | awk '{print $2}' | sort -u)
+          echo "planks class candidates:"
+          echo "$CANDIDATES"
+          if echo "$CANDIDATES" | grep -qx "PlanksBlock"; then
+            echo "using PlanksBlock"
+          else
+            FIRST=$(echo "$CANDIDATES" | head -1)
+            if [ -n "$FIRST" ]; then
+              sed -i "s/Result=\"PlanksBlock\"/Result=\"$FIRST\"/" proj/SakuraTree/SakuraBlocks.cr
+              echo "switched planks recipe to $FIRST"
+            fi
+          fi
+          cat proj/SakuraTree/SakuraBlocks.cr
       - name: Pack netmod
         run: |
           cp -r proj/SakuraTree pack
